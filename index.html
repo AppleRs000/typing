@@ -83,6 +83,14 @@ button{cursor:pointer}
  .hint-btn{padding:10px 12px}
  .quiz-input-wrap{left:8px;right:8px;bottom:46px}
 }
+/* ことばコース・苦手復習 */
+.app.nomap .map-card{display:none}
+.app.nomap .game-card{flex:1}
+.check{display:block;margin:0 0 14px;font-size:18px;font-weight:900;color:#cbd5e1}
+.check input{width:22px;height:22px;vertical-align:-4px}
+.best{color:#facc15;font-weight:900;margin:0 0 16px;text-align:center}
+.key{touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer}
+.kb.compact{--ks:clamp(26px,min(calc((100vw - 90px)/11),9vh),72px)}
 /* キーボード練習 */
 .kb{display:none;--ks:clamp(20px,min(calc((100vw - 70px)/14.5),8vh),56px);flex-direction:column;gap:4px;align-items:flex-start;padding:10px;background:#0f172a;border:2px solid #334155;border-radius:14px}
 .kb-row{display:flex;gap:4px}
@@ -117,7 +125,7 @@ button{cursor:pointer}
         <div>スコア: <span id="score" style="color:#4ade80">0</span></div>
         <div>正解: <span id="correct" style="color:#38bdf8">0</span></div>
         <div>ミス: <span id="miss" style="color:#f87171">0</span></div>
-        <div>残り: <span id="time" style="color:#facc15">60</span>s</div>
+        <div>残り: <span id="time" style="color:#facc15">60</span><span id="time-unit">s</span></div>
       </div>
     </section>
 
@@ -146,10 +154,11 @@ button{cursor:pointer}
 </div>
 
 <div class="overlay" id="mode-overlay">
-  <h1>どの地名に挑戦する？</h1>
+  <h1>なにを れんしゅうする？</h1>
   <div class="mode-group">
     <button class="mode-btn selected" id="aomori-btn" onclick="selectMode('aomori')">🍎 青森県40市町村</button>
     <button class="mode-btn" id="pref-btn" onclick="selectMode('pref')">🗾 47都道府県</button>
+    <button class="mode-btn" id="kotoba-btn" onclick="selectMode('kotoba')">🔰 ひらがな・ことば</button>
   </div>
 </div>
 
@@ -161,19 +170,30 @@ button{cursor:pointer}
     <button class="mode-btn" id="kb-btn" onclick="selectGameType('keyboard')">🎹 キーボード練習</button>
   </div>
   <p class="small">タイピングは地名を見て入力。地図クイズは赤い丸の場所を考えて入力。キーボード練習は光ったキーを押して練習します。</p>
-  <div class="btns"><button class="action blue" onclick="backToMode()">地域選択へ戻る</button><button class="action green" onclick="goToSettings()">次へ</button></div>
+  <div class="btns"><button class="action blue" onclick="backToMode()">もどる</button><button class="action green" onclick="goToSettings()">次へ</button></div>
 </div>
 
 <div class="overlay" id="start-overlay" style="display:none">
   <h1 id="start-title">🍎 青森県40市町村</h1>
+  <div class="setting" id="level-setting">📚 レベル：
+    <select id="level-select" onchange="updateStartInfo()">
+      <option value="1">① あいうえお</option>
+      <option value="2">② 五十音</option>
+      <option value="3">③ みじかい ことば</option>
+      <option value="4">④ ながい ことば</option>
+    </select>
+  </div>
   <div class="setting">⏱ 持ち時間：
-    <select id="time-select">
-      <option value="1">1 分</option>
+    <select id="time-select" onchange="updateStartInfo()">
+      <option value="0">∞ ずっと練習</option>
+      <option value="1" selected>1 分</option>
       <option value="2">2 分</option>
       <option value="3">3 分</option>
       <option value="5">5 分</option>
     </select>
   </div>
+  <label class="check"><input type="checkbox" id="weak-check" onchange="updateStartInfo()"> 🔁 にがてだけ練習（<span id="weak-count">0</span>こ）</label>
+  <div class="best" id="best-info"></div>
   <p id="start-description">表示された地名をローマ字で入力しよう！</p>
   <div class="btns">
     <button class="action blue" onclick="backToType()">戻る</button>
@@ -206,7 +226,9 @@ button{cursor:pointer}
     正解数　<span id="result-correct">0</span> 問<br>
     ミス　　<span id="result-miss">0</span> 回
   </div>
-  <div class="btns"><button class="action blue" onclick="backToMode()">地域選択へ</button><button class="action green" onclick="restartGame()">もう一度</button></div>
+  <div class="best" id="result-best"></div>
+  <p id="result-weak"></p>
+  <div class="btns"><button class="action blue" onclick="backToMode()">さいしょへ</button><button class="action green" onclick="restartGame()">もう一度</button><button class="action red" id="review-btn" onclick="reviewWeak()">にがてを練習</button></div>
 </div>
 
 <script>
@@ -257,6 +279,101 @@ const PREF=[
 ["北海道","ほっかいどう","hokkaido","01"],["青森県","あおもりけん","aomori","02"],["岩手県","いわてけん","iwate","03"],["宮城県","みやぎけん","miyagi","04"],["秋田県","あきたけん","akita","05"],["山形県","やまがたけん","yamagata","06"],["福島県","ふくしまけん","fukushima","07"],["茨城県","いばらきけん","ibaraki","08"],["栃木県","とちぎけん","tochigi","09"],["群馬県","ぐんまけん","gunma","10"],["埼玉県","さいたまけん","saitama","11"],["千葉県","ちばけん","chiba","12"],["東京都","とうきょうと","tokyo","13"],["神奈川県","かながわけん","kanagawa","14"],["新潟県","にいがたけん","niigata","15"],["富山県","とやまけん","toyama","16"],["石川県","いしかわけん","ishikawa","17"],["福井県","ふくいけん","fukui","18"],["山梨県","やまなしけん","yamanashi","19"],["長野県","ながのけん","nagano","20"],["岐阜県","ぎふけん","gifu","21"],["静岡県","しずおかけん","shizuoka","22"],["愛知県","あいちけん","aichi","23"],["三重県","みえけん","mie","24"],["滋賀県","しがけん","shiga","25"],["京都府","きょうとふ","kyoto","26"],["大阪府","おおさかふ","osaka","27"],["兵庫県","ひょうごけん","hyogo","28"],["奈良県","ならけん","nara","29"],["和歌山県","わかやまけん","wakayama","30"],["鳥取県","とっとりけん","tottori","31"],["島根県","しまねけん","shimane","32"],["岡山県","おかやまけん","okayama","33"],["広島県","ひろしまけん","hiroshima","34"],["山口県","やまぐちけん","yamaguchi","35"],["徳島県","とくしまけん","tokushima","36"],["香川県","かがわけん","kagawa","37"],["愛媛県","えひめけん","ehime","38"],["高知県","こうちけん","kochi","39"],["福岡県","ふくおかけん","fukuoka","40"],["佐賀県","さがけん","saga","41"],["長崎県","ながさきけん","nagasaki","42"],["熊本県","くまもとけん","kumamoto","43"],["大分県","おおいたけん","oita","44"],["宮崎県","みやざきけん","miyazaki","45"],["鹿児島県","かごしまけん","kagoshima","46"],["沖縄県","おきなわけん","okinawa","47"]
 ].map(x=>({k:x[0],y:x[1],r:x[2],id:x[3]}));
 
+/* ---- ひらがな・ことばコース ---- */
+const KANA={};
+("あ:a い:i,yi う:u,wu え:e お:o か:ka,ca き:ki く:ku,cu け:ke こ:ko,co さ:sa し:shi,si,ci す:su せ:se,ce そ:so "+
+"た:ta ち:chi,ti つ:tsu,tu て:te と:to な:na に:ni ぬ:nu ね:ne の:no は:ha ひ:hi ふ:fu,hu へ:he ほ:ho ま:ma み:mi む:mu め:me も:mo "+
+"や:ya ゆ:yu よ:yo ら:ra り:ri る:ru れ:re ろ:ro わ:wa を:wo が:ga ぎ:gi ぐ:gu げ:ge ご:go ざ:za じ:ji,zi ず:zu ぜ:ze ぞ:zo "+
+"だ:da ぢ:di づ:du で:de ど:do ば:ba び:bi ぶ:bu べ:be ぼ:bo ぱ:pa ぴ:pi ぷ:pu ぺ:pe ぽ:po ー:- "+
+"しゃ:sha,sya しゅ:shu,syu しょ:sho,syo ちゃ:cha,tya ちゅ:chu,tyu ちょ:cho,tyo じゃ:ja,zya,jya じゅ:ju,zyu,jyu じょ:jo,zyo,jyo "+
+"きゃ:kya きゅ:kyu きょ:kyo にゃ:nya にゅ:nyu にょ:nyo ひゃ:hya ひゅ:hyu ひょ:hyo みゃ:mya みゅ:myu みょ:myo "+
+"りゃ:rya りゅ:ryu りょ:ryo ぎゃ:gya ぎゅ:gyu ぎょ:gyo びゃ:bya びゅ:byu びょ:byo ぴゃ:pya ぴゅ:pyu ぴょ:pyo")
+.split(" ").forEach(t=>{const [k,v]=t.split(":");KANA[k]=v.split(",")});
+
+/* かなを、打てるローマ字の全パターンにする（先頭が表示用） */
+function kanaSpellings(word){
+  const units=[];
+  for(let i=0;i<word.length;){
+    const two=word.slice(i,i+2);
+    if(two.length===2&&KANA[two]){units.push(two);i+=2}
+    else{units.push(word[i]);i++}
+  }
+  let tails=[""],next=null;
+  for(let i=units.length-1;i>=0;i--){
+    const u=units[i];
+    let out=[];
+    if(u==="っ"){
+      for(const t of tails){
+        if(/^[bcdfghjkmpqrstvwz]/.test(t))out.push(t[0]+t);
+      }
+      for(const t of tails)out.push("ltu"+t,"xtu"+t);
+    }else if(u==="ん"){
+      // 次が母音・な行・や行、または言葉の最後は nn
+      const single=next&&!/^[あいうえおなにぬねのやゆよん]/.test(next);
+      for(const t of tails){
+        if(single)out.push("n"+t);
+        out.push("nn"+t,"xn"+t);
+      }
+    }else{
+      for(const a of KANA[u])for(const t of tails)out.push(a+t);
+    }
+    tails=out;next=u;
+  }
+  return tails;
+}
+const words=t=>t.split(" ").map(x=>{const [k,e]=x.split(":");return{k,y:e||"",r:k,id:k,sp:kanaSpellings(k)}});
+const KOTOBA={
+ 1:words("あ い う え お"),
+ 2:words("あ い う え お か き く け こ さ し す せ そ た ち つ て と な に ぬ ね の は ひ ふ へ ほ ま み む め も や ゆ よ ら り る れ ろ わ を ん"),
+ 3:words("いぬ:🐶 ねこ:🐱 うし:🐮 うま:🐴 さる:🐵 くま:🐻 とり:🐦 かめ:🐢 かに:🦀 いか:🦑 すいか:🍉 もも:🍑 なし:🍐 くり:🌰 すし:🍣 ぱん:🍞 いす:🪑 かさ:☂️ くつ:👟 ほし:⭐ つき:🌙 やま:⛰️ うみ:🌊 はな:🌸 あめ:🌧️ ゆき:⛄ ほん:📕 かぎ:🔑 えき:🚉 ふね:🚢"),
+ 4:words("がっこう:🏫 せんせい:🧑‍🏫 ともだち:🤝 きょうしつ:🚪 こくばん:🟩 えんぴつ:✏️ けしごむ:🧽 じょうぎ:📏 らんどせる:🎒 きゅうしょく:🍱 ぎゅうにゅう:🥛 としょかん:📚 たいいく:🏃 おんがく:🎵 しゅくだい:📝 うんどうかい:🚩 なわとび:🪢 てつぼう:🤸 ひまわり:🌻 じてんしゃ:🚲 しんかんせん:🚄 ひこうき:✈️ でんしゃ:🚃 きっぷ:🎫 らっぱ:🎺 しょうぼうしゃ:🚒 ちょうちょ:🦋 かぶとむし:🪲 おにぎり:🍙 りんご:🍎")
+};
+const level=()=>el("level-select").value;
+function pool(){return mode==="aomori"?AOMORI:mode==="pref"?PREF:KOTOBA[level()]}
+
+/* ---- 記録（この端末に保存） ---- */
+const STORE_KEY="typing-records-v1";
+let store={best:{},weak:{}};
+try{
+  const v=JSON.parse(localStorage.getItem(STORE_KEY));
+  if(v&&v.best&&v.weak)store=v;
+}catch(e){}
+function saveStore(){try{localStorage.setItem(STORE_KEY,JSON.stringify(store))}catch(e){}}
+const courseKey=()=>mode==="kotoba"?"kotoba"+level():mode;
+const weakKey=x=>courseKey()+":"+x.id;
+const weakItems=()=>pool().filter(x=>store.weak[weakKey(x)]);
+const minutes=()=>Number(el("time-select").value);
+const bestKey=()=>[courseKey(),gameType,minutes()].join("|");
+let weakOnly=false,missedNow=false,sessionMissed=new Set();
+function fillList(){return (weakOnly?weakItems():pool()).map(x=>({...x}))}
+/* まちがえた問題は、ミスなしで2回打てるまで「にがて」に残る */
+function markCorrect(){
+  const k=weakKey(current);
+  if(!missedNow&&store.weak[k]){
+    if(--store.weak[k]<=0)delete store.weak[k];
+    saveStore();
+  }
+}
+function markMiss(){
+  missedNow=true;
+  sessionMissed.add(current.k);
+  store.weak[weakKey(current)]=2;
+  saveStore();
+}
+function updateStartInfo(){
+  const n=weakItems().length;
+  el("weak-count").textContent=n;
+  el("weak-check").disabled=!n;
+  if(!n)el("weak-check").checked=false;
+  const b=store.best[bestKey()];
+  el("best-info").textContent=(!minutes()||el("weak-check").checked)?"":b?`🏆 自己ベスト：${b}点`:"🏆 自己ベスト：まだないよ";
+}
+function reviewWeak(){
+  el("weak-check").checked=true;
+  startGame();
+}
+const spellingsOf=x=>x.sp||acceptedSpellings(x.r);
+
 const KUNREI_TOKEN=/(shi|chi|tsu|fu|ji|sha|shu|sho|cha|chu|cho|ja|ju|jo)/;
 const KUNREI_MAP={shi:"si",chi:"ti",tsu:"tu",fu:"hu",ji:"zi",sha:"sya",shu:"syu",sho:"syo",cha:"tya",chu:"tyu",cho:"tyo",ja:"zya",ju:"zyu",jo:"zyo"};
 const spellCache=new Map();
@@ -272,8 +389,9 @@ function acceptedSpellings(hep){
   spellCache.set(hep,list);
   return list;
 }
-function pickSpelling(hep,typed){
-  return acceptedSpellings(hep).find(s=>s.startsWith(typed))||hep;
+function pickSpelling(item,typed){
+  const all=spellingsOf(item);
+  return all.find(s=>s.startsWith(typed))||all[0];
 }
 
 /* 周回ごとの塗り色（1周目, 2周目, ...。足りなければ繰り返し） */
@@ -298,7 +416,7 @@ function resetProgress(){
   updateRoundLabel();
 }
 function updateRoundLabel(){
-  const base="地名タイピング";
+  const base=mode==="kotoba"?"ことばタイピング":"地名タイピング";
   el("mode-label").textContent=(playing&&round>1)?`${base}　🔁 ${round}周目`:base;
 }
 
@@ -306,6 +424,11 @@ function selectMode(m){
   mode=m;
   el("aomori-btn").classList.toggle("selected",m==="aomori");
   el("pref-btn").classList.toggle("selected",m==="pref");
+  el("kotoba-btn").classList.toggle("selected",m==="kotoba");
+  el("quiz-btn").style.display=m==="kotoba"?"none":"";
+  // ことばコースは地図クイズなし。タブレットは画面キーボードを最初に選ぶ
+  if(m==="kotoba")selectGameType(isTouch?"keyboard":"typing");
+  el("weak-check").checked=false;
   hideAllOverlays();
   el("type-overlay").style.display="flex";
 }
@@ -317,13 +440,17 @@ function selectGameType(t){
 }
 function goToSettings(){
   hideAllOverlays();
-  const area=mode==="aomori"?"🍎 青森県40市町村":"🗾 47都道府県";
+  const area={aomori:"🍎 青森県40市町村",pref:"🗾 47都道府県",kotoba:"🔰 ひらがな・ことば"}[mode];
   el("start-title").textContent=area+({quiz:"・地図クイズ",keyboard:"・キーボード練習"}[gameType]||"・タイピング");
   el("start-description").textContent=gameType==="quiz"
     ?"赤い丸の場所を考えて、ローマ字で入力しよう！ヒントは必要なときだけオンにできます。"
     :gameType==="keyboard"
-    ?"光っているキーを押して、地名をローマ字で入力しよう！"
+    ?"光っているキーを押して（タブレットは画面をタップ）、ローマ字で入力しよう！"
+    :mode==="kotoba"
+    ?"出てきた ことばを ローマ字で入力しよう！"
     :"表示された地名をローマ字で入力しよう！答えた場所は地図が色づくよ。全部答えたら、次の色でもう一周！";
+  el("level-setting").style.display=mode==="kotoba"?"block":"none";
+  updateStartInfo();
   el("start-overlay").style.display="flex";
   resetProgress();
   renderMap();
@@ -337,7 +464,7 @@ function backToMode(){
   hideAllOverlays();
   el("mode-overlay").style.display="flex";
   el("pause-btn").style.display="none";
-  el("app").classList.remove("quiz-mode","kb-mode");
+  el("app").classList.remove("quiz-mode","kb-mode","nomap");
   clearPin();
   resetProgress();
   paintDone();
@@ -347,8 +474,11 @@ function backToMode(){
 }
 function startGame(){
   clearInterval(timer);
-  timeLeft=Number(el("time-select").value)*60;
-  list=(mode==="aomori"?AOMORI:PREF).map(x=>({...x}));
+  timeLeft=minutes()*60;
+  weakOnly=el("weak-check").checked&&weakItems().length>0;
+  list=fillList();
+  current=null;
+  sessionMissed=new Set();
   score=correct=miss=0;
   typed="";
   playing=true;
@@ -360,8 +490,10 @@ function startGame(){
   el("score").textContent=0;
   el("correct").textContent=0;
   el("miss").textContent=0;
-  el("time").textContent=timeLeft;
+  el("time").textContent=minutes()?timeLeft:"∞";
+  el("time-unit").textContent=minutes()?"s":"";
   updateMapStatus();
+  el("app").classList.toggle("nomap",mode==="kotoba");
 
   el("app").classList.toggle("quiz-mode",gameType==="quiz");
   el("app").classList.toggle("kb-mode",gameType==="keyboard");
@@ -402,7 +534,7 @@ function restartGame(){
 function startTimer(){
   clearInterval(timer);
   timer=setInterval(()=>{
-    if(!playing||paused)return;
+    if(!playing||paused||!minutes())return;
     timeLeft--;
     el("time").textContent=timeLeft;
     updateMapStatus();
@@ -428,14 +560,8 @@ function cancelExit(){
   el("pause-overlay").style.display="flex";
 }
 function exitGame(){
-  playing=false;paused=false;clearInterval(timer);
   hideAllOverlays();
-  el("mode-overlay").style.display="flex";
-  el("pause-btn").style.display="none";
-  el("app").classList.remove("quiz-mode","kb-mode");
-  clearPin();
-  resetProgress();
-  paintDone();
+  endGame();
 }
 function endGame(){
   playing=false;paused=false;clearInterval(timer);
@@ -443,6 +569,17 @@ function endGame(){
   el("result-score").textContent=score;
   el("result-correct").textContent=correct;
   el("result-miss").textContent=miss;
+  let msg="";
+  if(minutes()&&!weakOnly){
+    const k=bestKey(),old=store.best[k]||0;
+    if(score>old){store.best[k]=score;saveStore();msg=`🎊 新記録！ ${score}点`;}
+    else if(old)msg=`🏆 自己ベスト：${old}点`;
+  }
+  const left=weakItems().length;
+  if(weakOnly&&!left)msg="🌟 にがて ぜんぶクリア！";
+  el("result-best").textContent=msg;
+  el("result-weak").textContent=sessionMissed.size?"まちがえた問題："+[...sessionMissed].slice(0,12).join("、"):"";
+  el("review-btn").style.display=left?"":"none";
   el("result-overlay").style.display="flex";
 }
 function hideAllOverlays(){
@@ -452,19 +589,24 @@ function updateMapStatus(){
   el("map-score").textContent=score;
   el("map-correct").textContent=correct;
   el("map-miss").textContent=miss;
-  el("map-time").textContent=timeLeft;
+  el("map-time").textContent=minutes()?timeLeft:"∞";
 }
 
 function nextQuestion(){
   if(!playing)return;
   if(!list.length){
+    if(weakOnly&&!weakItems().length){endGame();return;}
     // 全部答え終わったので次の周回へ（地図は前の色のまま、答えるたびに新しい色へ）
     round++;
-    list=(mode==="aomori"?AOMORI:PREF).map(x=>({...x}));
+    list=fillList();
     updateRoundLabel();
     if(gameType==="quiz")el("quiz-message").textContent=`🔁 ${round}周目スタート！`;
   }
-  current=list.splice(Math.floor(Math.random()*list.length),1)[0];
+  const prev=current&&current.id;
+  let i=Math.floor(Math.random()*list.length);
+  if(list.length>1&&list[i].id===prev)i=(i+1)%list.length; // 同じ問題を続けて出さない
+  current=list.splice(i,1)[0];
+  missedNow=false;
   typed="";
   el("typing-input").value="";
   el("quiz-input").value="";
@@ -481,14 +623,14 @@ function nextQuestion(){
     el("kana").textContent="";
     // クイズでは正解の地名・読み仮名を通常表示しない
     el("roma").style.display="none";
-    if(round===1||list.length!==(mode==="aomori"?AOMORI:PREF).length-1)el("quiz-message").textContent="赤い丸の場所を考えて、ローマ字で入力しよう！";
+    if(round===1||list.length!==pool().length-1)el("quiz-message").textContent="赤い丸の場所を考えて、ローマ字で入力しよう！";
     updateHint();
   }
   renderMap(current.id);
 }
 function renderRoma(){
   if(!current)return;
-  const target=pickSpelling(current.r,typed);
+  const target=pickSpelling(current,typed);
   const typedHtml=typed.split("").map(c=>`<span class="typed">${escapeHtml(c)}</span>`).join("");
   const rest=target.slice(typed.length);
   el("roma").innerHTML=typedHtml+`<span class="untyped">${escapeHtml(rest)}</span>`;
@@ -496,14 +638,16 @@ function renderRoma(){
 }
 /* ---- 画面キーボード（キーボード練習） ---- */
 const KB_ROWS=[["1","2","3","4","5","6","7","8","9","0","-","^","¥"],["q","w","e","r","t","y","u","i","o","p","@","["],["a","s","d","f","g","h","j","k","l",";",":","]"],["z","x","c","v","b","n","m",",",".","/","\\"]];
+const TOUCH_ROWS=[["q","w","e","r","t","y","u","i","o","p"],["a","s","d","f","g","h","j","k","l","-"],["z","x","c","v","b","n","m"]];
 function buildKeyboard(){
-  el("kb").innerHTML=KB_ROWS.map(r=>`<div class="kb-row">${r.map(k=>`<div class="key" data-k="${escapeHtml(k)}">${escapeHtml(k.toUpperCase())}</div>`).join("")}</div>`).join("");
+  el("kb").classList.toggle("compact",isTouch);
+  el("kb").innerHTML=(isTouch?TOUCH_ROWS:KB_ROWS).map(r=>`<div class="kb-row">${r.map(k=>`<div class="key" data-k="${escapeHtml(k)}">${escapeHtml(k.toUpperCase())}</div>`).join("")}</div>`).join("");
 }
 function keyEl(ch){return document.querySelector(`#kb .key[data-k="${ch}"]`)}
 function updateKb(){
   if(gameType!=="keyboard"||!current)return;
   document.querySelectorAll("#kb .key.on").forEach(k=>k.classList.remove("on"));
-  const k=keyEl(pickSpelling(current.r,typed).charAt(typed.length));
+  const k=keyEl(pickSpelling(current,typed).charAt(typed.length));
   if(k)k.classList.add("on");
 }
 function updateHint(){
@@ -529,7 +673,7 @@ function escapeHtml(s){
 /* 1文字入力の処理。戻り値: 0=ミス/無効, 1=正しい文字, 2=その地名を打ち終えた */
 function processChar(ch){
   if(!playing||paused||waiting||!current)return 0;
-  const candidates=acceptedSpellings(current.r);
+  const candidates=spellingsOf(current);
   const inputs=[el("typing-input"),el("quiz-input")];
   if(candidates.some(s=>s.startsWith(typed+ch))){
     typed+=ch;
@@ -541,6 +685,7 @@ function processChar(ch){
       updateMapStatus();
       // 正解した地名を、今の周回の色で塗る
       doneRound.set(current.id,round);
+      markCorrect();
       nextQuestion();
       return 2;
     }
@@ -549,6 +694,7 @@ function processChar(ch){
     return 1;
   }
   miss++;
+  markMiss();
   el("miss").textContent=miss;
   updateMapStatus();
   inputs.forEach(i=>{i.value=typed;i.classList.add("mistyped");setTimeout(()=>i.classList.remove("mistyped"),250)});
@@ -590,6 +736,12 @@ document.addEventListener("keydown",e=>{
   if(!e.repeat)processChar(ch);
 });
 buildKeyboard();
+el("kb").addEventListener("pointerdown",e=>{
+  const k=e.target.closest(".key");
+  if(!k||!/^[a-z-]$/.test(k.dataset.k))return;
+  e.preventDefault();
+  processChar(k.dataset.k);
+});
 
 /* ---- 地図描画 ---- */
 function polygonsOf(f){
@@ -711,14 +863,14 @@ function prepareAtlas(){
   pinCache.clear();
 }
 function renderMap(highlightId=null){
-  if(!mapData||!atlas.ready)return;
+  if(!mapData||!atlas.ready||mode==="kotoba")return;
   if(drawnMode!==mode)drawBase();
   paintDone();
   showPin(highlightId);
 }
 /* 正解済みの地名を、周回ごとの色で塗る */
 function paintDone(){
-  if(!atlas.ready)return;
+  if(!atlas.ready||mode==="kotoba")return;
   const width=mode==="aomori"?5:2;
   d3.select("#map").selectAll("path.area").style("fill",function(d){
     const r=doneRound.get(idKey(d.id,width));
