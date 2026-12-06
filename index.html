@@ -169,7 +169,7 @@ button{cursor:pointer}
     <button class="mode-btn" id="quiz-btn" onclick="selectGameType('quiz')">🗺️ 地図クイズ</button>
     <button class="mode-btn" id="kb-btn" onclick="selectGameType('keyboard')">🎹 キーボード練習</button>
   </div>
-  <p class="small">タイピングは地名を見て入力。地図クイズは赤い丸の場所を考えて入力。キーボード練習は光ったキーを押して練習します。</p>
+  <p class="small" id="type-help">タイピングは地名を見て入力。地図クイズは赤い丸の場所を考えて入力。キーボード練習は光ったキーを押して練習します。</p>
   <div class="btns"><button class="action blue" onclick="backToMode()">もどる</button><button class="action green" onclick="goToSettings()">次へ</button></div>
 </div>
 
@@ -426,6 +426,7 @@ function selectMode(m){
   el("pref-btn").classList.toggle("selected",m==="pref");
   el("kotoba-btn").classList.toggle("selected",m==="kotoba");
   el("quiz-btn").style.display=m==="kotoba"?"none":"";
+  el("type-help").textContent=(m==="kotoba"?"":"タイピングは地名を見て入力。地図クイズは赤い丸の場所を考えて入力。")+"キーボード練習は光ったキーを押して練習します。";
   // ことばコースは地図クイズなし。タブレットは画面キーボードを最初に選ぶ
   if(m==="kotoba")selectGameType(isTouch?"keyboard":"typing");
   el("weak-check").checked=false;
